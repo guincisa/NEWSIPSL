@@ -1,0 +1,838 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="GymLog" />
+  <meta name="theme-color" content="#0a0a0a" />
+  <link rel="manifest" href="manifest.json" />
+  <link rel="apple-touch-icon" href="icon-192.svg" />
+  <title>GymLog</title>
+  <style>
+    :root {
+      --bg: #0a0a0a;
+      --surface: #1a1a1a;
+      --surface2: #252525;
+      --border: #333;
+      --accent: #ff6b35;
+      --accent2: #ff8c5a;
+      --text: #f0f0f0;
+      --text2: #999;
+      --danger: #ff4444;
+      --success: #4caf50;
+      --radius: 14px;
+      --safe-top: env(safe-area-inset-top, 0px);
+      --safe-bottom: env(safe-area-inset-bottom, 0px);
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      height: 100dvh;
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+    }
+
+    /* ── Header ── */
+    .header {
+      padding: calc(16px + var(--safe-top)) 20px 14px;
+      background: var(--bg);
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-shrink: 0;
+    }
+    .header h1 { font-size: 22px; font-weight: 700; letter-spacing: -0.5px; }
+    .header h1 span { color: var(--accent); }
+    .header-actions { display: flex; gap: 10px; }
+
+    /* ── Content ── */
+    .content {
+      flex: 1;
+      overflow-y: auto;
+      -webkit-overflow-scrolling: touch;
+      padding: 16px 16px calc(80px + var(--safe-bottom));
+    }
+
+    /* ── Bottom Nav ── */
+    .nav {
+      position: fixed;
+      bottom: 0;
+      left: 0; right: 0;
+      background: var(--surface);
+      border-top: 1px solid var(--border);
+      display: flex;
+      padding-bottom: var(--safe-bottom);
+      z-index: 100;
+    }
+    .nav-btn {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 4px;
+      padding: 10px 0;
+      background: none;
+      border: none;
+      color: var(--text2);
+      font-size: 11px;
+      font-weight: 500;
+      cursor: pointer;
+      transition: color .2s;
+    }
+    .nav-btn.active { color: var(--accent); }
+    .nav-btn svg { width: 24px; height: 24px; }
+
+    /* ── Tabs ── */
+    .tab { display: none; }
+    .tab.active { display: block; }
+
+    /* ── Cards ── */
+    .card {
+      background: var(--surface);
+      border-radius: var(--radius);
+      padding: 16px;
+      margin-bottom: 12px;
+    }
+    .card-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    /* ── Section headers ── */
+    .section-title {
+      font-size: 13px;
+      font-weight: 600;
+      color: var(--text2);
+      text-transform: uppercase;
+      letter-spacing: .8px;
+      margin: 20px 0 10px;
+    }
+    .section-title:first-child { margin-top: 4px; }
+
+    /* ── Buttons ── */
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      border: none;
+      border-radius: 10px;
+      padding: 10px 18px;
+      font-size: 15px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: opacity .15s, transform .1s;
+      -webkit-user-select: none;
+    }
+    .btn:active { transform: scale(.96); }
+    .btn-primary { background: var(--accent); color: #fff; }
+    .btn-secondary { background: var(--surface2); color: var(--text); }
+    .btn-danger { background: transparent; color: var(--danger); font-size: 13px; padding: 6px 10px; }
+    .btn-icon {
+      width: 36px; height: 36px; padding: 0;
+      border-radius: 10px;
+      background: var(--surface2);
+      color: var(--text);
+    }
+    .btn-full { width: 100%; }
+    .btn-sm { padding: 7px 14px; font-size: 13px; }
+
+    /* ── FAB ── */
+    .fab {
+      position: fixed;
+      bottom: calc(70px + var(--safe-bottom));
+      right: 20px;
+      width: 52px; height: 52px;
+      border-radius: 50%;
+      background: var(--accent);
+      color: #fff;
+      border: none;
+      font-size: 28px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      box-shadow: 0 4px 20px rgba(255,107,53,.4);
+      cursor: pointer;
+      z-index: 50;
+      transition: transform .15s;
+    }
+    .fab:active { transform: scale(.92); }
+
+    /* ── Inputs ── */
+    input, select, textarea {
+      width: 100%;
+      background: var(--surface2);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 12px 14px;
+      color: var(--text);
+      font-size: 16px;
+      outline: none;
+      -webkit-appearance: none;
+      appearance: none;
+    }
+    input:focus, select:focus { border-color: var(--accent); }
+    .form-group { margin-bottom: 14px; }
+    .form-group label { display: block; font-size: 13px; color: var(--text2); margin-bottom: 6px; font-weight: 500; }
+    .form-row { display: flex; gap: 10px; }
+    .form-row .form-group { flex: 1; }
+
+    /* ── Modal ── */
+    .modal-overlay {
+      position: fixed;
+      inset: 0;
+      background: rgba(0,0,0,.7);
+      z-index: 200;
+      display: flex;
+      align-items: flex-end;
+      backdrop-filter: blur(4px);
+    }
+    .modal-overlay.hidden { display: none; }
+    .modal {
+      background: var(--surface);
+      border-radius: 20px 20px 0 0;
+      padding: 20px 20px calc(20px + var(--safe-bottom));
+      width: 100%;
+      max-height: 90dvh;
+      overflow-y: auto;
+    }
+    .modal-handle {
+      width: 40px; height: 4px;
+      background: var(--border);
+      border-radius: 2px;
+      margin: 0 auto 20px;
+    }
+    .modal-title { font-size: 18px; font-weight: 700; margin-bottom: 20px; }
+
+    /* ── Machine chip ── */
+    .machine-item {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 14px 16px;
+      background: var(--surface);
+      border-radius: var(--radius);
+      margin-bottom: 10px;
+      border: 1px solid var(--border);
+    }
+    .machine-name { font-weight: 600; font-size: 16px; }
+    .machine-cat {
+      font-size: 12px;
+      color: var(--text2);
+      margin-top: 2px;
+    }
+    .machine-icon {
+      width: 40px; height: 40px;
+      border-radius: 10px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 20px;
+      margin-right: 12px;
+      flex-shrink: 0;
+    }
+
+    /* ── Set row ── */
+    .sets-table { width: 100%; border-collapse: collapse; }
+    .sets-table th {
+      font-size: 12px;
+      color: var(--text2);
+      text-align: left;
+      padding: 0 0 8px;
+      font-weight: 500;
+    }
+    .sets-table td { padding: 4px 0; vertical-align: middle; }
+    .set-num {
+      width: 32px; height: 32px;
+      border-radius: 50%;
+      background: var(--accent);
+      color: #fff;
+      font-size: 13px;
+      font-weight: 700;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+    .set-num.done { background: var(--success); }
+    .set-input {
+      width: 80px;
+      padding: 8px 10px;
+      font-size: 15px;
+      text-align: center;
+    }
+
+    /* ── History day ── */
+    .day-header {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      margin-bottom: 10px;
+    }
+    .day-label { font-size: 14px; font-weight: 600; color: var(--text2); }
+    .day-line { flex: 1; height: 1px; background: var(--border); }
+
+    /* ── Workout entry card ── */
+    .entry-card {
+      background: var(--surface);
+      border-radius: var(--radius);
+      padding: 14px 16px;
+      margin-bottom: 10px;
+      border-left: 3px solid var(--accent);
+    }
+    .entry-machine { font-weight: 700; font-size: 16px; margin-bottom: 8px; }
+    .entry-sets { display: flex; flex-wrap: wrap; gap: 6px; }
+    .set-badge {
+      background: var(--surface2);
+      border-radius: 8px;
+      padding: 4px 10px;
+      font-size: 13px;
+      color: var(--text2);
+    }
+    .set-badge strong { color: var(--text); }
+
+    /* ── Empty state ── */
+    .empty {
+      text-align: center;
+      padding: 60px 20px;
+      color: var(--text2);
+    }
+    .empty-icon { font-size: 48px; margin-bottom: 16px; }
+    .empty h3 { font-size: 18px; color: var(--text); margin-bottom: 8px; }
+
+    /* ── PR badge ── */
+    .pr-badge {
+      background: rgba(255,107,53,.15);
+      color: var(--accent);
+      border-radius: 6px;
+      padding: 2px 7px;
+      font-size: 12px;
+      font-weight: 600;
+    }
+
+    /* ── Stats ── */
+    .stats-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+      margin-bottom: 16px;
+    }
+    .stat-card {
+      background: var(--surface);
+      border-radius: var(--radius);
+      padding: 16px;
+      text-align: center;
+    }
+    .stat-val { font-size: 28px; font-weight: 800; color: var(--accent); }
+    .stat-lbl { font-size: 12px; color: var(--text2); margin-top: 4px; }
+
+    /* ── Category colors ── */
+    .cat-chest { background: rgba(255,107,53,.15); }
+    .cat-back { background: rgba(76,175,80,.15); }
+    .cat-legs { background: rgba(33,150,243,.15); }
+    .cat-shoulders { background: rgba(156,39,176,.15); }
+    .cat-arms { background: rgba(255,193,7,.15); }
+    .cat-core { background: rgba(0,188,212,.15); }
+    .cat-cardio { background: rgba(255,82,82,.15); }
+    .cat-other { background: rgba(158,158,158,.15); }
+
+    select option { background: var(--surface2); }
+  </style>
+</head>
+<body>
+
+<!-- Header -->
+<div class="header">
+  <h1>Gym<span>Log</span></h1>
+  <div class="header-actions" id="headerActions"></div>
+</div>
+
+<!-- Content -->
+<div class="content" id="content"></div>
+
+<!-- Bottom Nav -->
+<nav class="nav">
+  <button class="nav-btn active" data-tab="log" onclick="switchTab('log')">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 2L2 7l10 5 10-5-10-5z"/><path d="M2 17l10 5 10-5M2 12l10 5 10-5"/></svg>
+    Log
+  </button>
+  <button class="nav-btn" data-tab="machines" onclick="switchTab('machines')">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="2" y="7" width="20" height="14" rx="2"/><path d="M16 7V5a2 2 0 0 0-2-2h-4a2 2 0 0 0-2 2v2"/><line x1="12" y1="12" x2="12" y2="16"/><line x1="10" y1="14" x2="14" y2="14"/></svg>
+    Machines
+  </button>
+  <button class="nav-btn" data-tab="history" onclick="switchTab('history')">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
+    History
+  </button>
+  <button class="nav-btn" data-tab="stats" onclick="switchTab('stats')">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="18" y1="20" x2="18" y2="10"/><line x1="12" y1="20" x2="12" y2="4"/><line x1="6" y1="20" x2="6" y2="14"/></svg>
+    Stats
+  </button>
+</nav>
+
+<!-- Modal: Add Machine -->
+<div class="modal-overlay hidden" id="machineModal">
+  <div class="modal">
+    <div class="modal-handle"></div>
+    <div class="modal-title" id="machineModalTitle">New Machine</div>
+    <div class="form-group">
+      <label>Machine / Exercise Name</label>
+      <input id="machineName" type="text" placeholder="e.g. Bench Press" autocomplete="off" />
+    </div>
+    <div class="form-group">
+      <label>Category</label>
+      <select id="machineCat">
+        <option value="chest">🫀 Chest</option>
+        <option value="back">💪 Back</option>
+        <option value="legs">🦵 Legs</option>
+        <option value="shoulders">🏋️ Shoulders</option>
+        <option value="arms">💪 Arms</option>
+        <option value="core">🎯 Core</option>
+        <option value="cardio">🏃 Cardio</option>
+        <option value="other">⚡ Other</option>
+      </select>
+    </div>
+    <div class="form-row">
+      <div class="form-group">
+        <label>Default Weight (kg)</label>
+        <input id="machineWeight" type="number" placeholder="0" min="0" step="0.5" />
+      </div>
+      <div class="form-group">
+        <label>Weight Unit</label>
+        <select id="machineUnit">
+          <option value="kg">kg</option>
+          <option value="lbs">lbs</option>
+        </select>
+      </div>
+    </div>
+    <div style="display:flex;gap:10px;margin-top:8px;">
+      <button class="btn btn-secondary btn-full" onclick="closeModal('machineModal')">Cancel</button>
+      <button class="btn btn-primary btn-full" onclick="saveMachine()">Save</button>
+    </div>
+  </div>
+</div>
+
+<!-- Modal: Log Workout -->
+<div class="modal-overlay hidden" id="logModal">
+  <div class="modal">
+    <div class="modal-handle"></div>
+    <div class="modal-title">Log Exercise</div>
+    <div class="form-group">
+      <label>Machine / Exercise</label>
+      <select id="logMachine"></select>
+    </div>
+    <div id="setsContainer"></div>
+    <button class="btn btn-secondary btn-full" style="margin-bottom:10px" onclick="addSetRow()">+ Add Set</button>
+    <div style="display:flex;gap:10px;">
+      <button class="btn btn-secondary btn-full" onclick="closeModal('logModal')">Cancel</button>
+      <button class="btn btn-primary btn-full" onclick="saveLog()">Save</button>
+    </div>
+  </div>
+</div>
+
+<script>
+// ── Data layer ──────────────────────────────────────────────────────────
+const DB = {
+  get machines() { return JSON.parse(localStorage.getItem('gl_machines') || '[]'); },
+  set machines(v) { localStorage.setItem('gl_machines', JSON.stringify(v)); },
+  get logs() { return JSON.parse(localStorage.getItem('gl_logs') || '[]'); },
+  set logs(v) { localStorage.setItem('gl_logs', JSON.stringify(v)); },
+};
+
+function uid() { return Date.now().toString(36) + Math.random().toString(36).slice(2); }
+
+const CAT_EMOJI = { chest:'🫀', back:'💪', legs:'🦵', shoulders:'🏋️', arms:'💪', core:'🎯', cardio:'🏃', other:'⚡' };
+
+// ── Tab system ──────────────────────────────────────────────────────────
+let currentTab = 'log';
+
+function switchTab(tab) {
+  currentTab = tab;
+  document.querySelectorAll('.nav-btn').forEach(b => b.classList.toggle('active', b.dataset.tab === tab));
+  renderTab();
+}
+
+function renderTab() {
+  const c = document.getElementById('content');
+  const ha = document.getElementById('headerActions');
+  ha.innerHTML = '';
+  if (currentTab === 'log') renderLogTab(c, ha);
+  else if (currentTab === 'machines') renderMachinesTab(c, ha);
+  else if (currentTab === 'history') renderHistoryTab(c, ha);
+  else if (currentTab === 'stats') renderStatsTab(c, ha);
+}
+
+// ── LOG TAB ─────────────────────────────────────────────────────────────
+function renderLogTab(c, ha) {
+  const today = dateKey(new Date());
+  const todayLogs = DB.logs.filter(l => l.date === today);
+  const machines = DB.machines;
+
+  let html = '';
+
+  if (todayLogs.length === 0) {
+    html = `<div class="empty">
+      <div class="empty-icon">🏋️</div>
+      <h3>No exercises yet</h3>
+      <p>Tap + to log your first set today</p>
+    </div>`;
+  } else {
+    html = `<div class="section-title">Today — ${fmtDate(new Date())}</div>`;
+    todayLogs.forEach(log => {
+      const m = machines.find(x => x.id === log.machineId);
+      const name = m ? m.name : 'Unknown';
+      const unit = m ? m.unit : 'kg';
+      const sets = log.sets.map((s, i) =>
+        `<div class="set-badge">Set ${i+1}: <strong>${s.weight}${unit}</strong> × <strong>${s.reps}</strong></div>`
+      ).join('');
+      html += `<div class="entry-card">
+        <div class="card-row">
+          <div class="entry-machine">${name}</div>
+          <button class="btn btn-danger" onclick="deleteLog('${log.id}')">✕</button>
+        </div>
+        <div class="entry-sets">${sets}</div>
+      </div>`;
+    });
+
+    const totalSets = todayLogs.reduce((a, l) => a + l.sets.length, 0);
+    const totalVol = todayLogs.reduce((a, l) => a + l.sets.reduce((b, s) => b + (s.weight * s.reps), 0), 0);
+    html += `<div class="stats-grid" style="margin-top:16px">
+      <div class="stat-card"><div class="stat-val">${todayLogs.length}</div><div class="stat-lbl">Exercises</div></div>
+      <div class="stat-card"><div class="stat-val">${totalSets}</div><div class="stat-lbl">Total Sets</div></div>
+    </div>`;
+  }
+
+  c.innerHTML = html;
+
+  // FAB
+  let fab = document.getElementById('logFab');
+  if (!fab) {
+    fab = document.createElement('button');
+    fab.id = 'logFab';
+    fab.className = 'fab';
+    fab.innerHTML = '+';
+    fab.onclick = openLogModal;
+    document.body.appendChild(fab);
+  }
+  fab.style.display = '';
+}
+
+function openLogModal() {
+  const machines = DB.machines;
+  if (machines.length === 0) {
+    alert('Add a machine first in the Machines tab!');
+    return;
+  }
+  const sel = document.getElementById('logMachine');
+  sel.innerHTML = machines.map(m =>
+    `<option value="${m.id}">${CAT_EMOJI[m.cat] || '⚡'} ${m.name}</option>`
+  ).join('');
+
+  // Pre-fill sets from last log of this machine
+  document.getElementById('setsContainer').innerHTML = '';
+  addSetRow();
+
+  sel.onchange = () => prefillSets(sel.value);
+  prefillSets(sel.value);
+
+  openModal('logModal');
+}
+
+function prefillSets(machineId) {
+  const machine = DB.machines.find(m => m.id === machineId);
+  if (!machine) return;
+  const pastLogs = DB.logs.filter(l => l.machineId === machineId);
+  const lastLog = pastLogs[pastLogs.length - 1];
+  const container = document.getElementById('setsContainer');
+  container.innerHTML = '';
+  if (lastLog && lastLog.sets.length > 0) {
+    lastLog.sets.forEach(s => addSetRow(s.weight, s.reps));
+  } else {
+    addSetRow(machine.defaultWeight || '', '');
+  }
+}
+
+let setCount = 0;
+function addSetRow(weight = '', reps = '') {
+  setCount++;
+  const n = document.querySelectorAll('.set-row').length + 1;
+  const machine = DB.machines.find(m => m.id === document.getElementById('logMachine')?.value);
+  const unit = machine ? machine.unit : 'kg';
+  const container = document.getElementById('setsContainer');
+  const row = document.createElement('div');
+  row.className = 'set-row';
+  row.style.cssText = 'display:flex;align-items:center;gap:10px;margin-bottom:10px;';
+  row.innerHTML = `
+    <div class="set-num">${n}</div>
+    <input class="set-input" type="number" placeholder="kg" value="${weight}" min="0" step="0.5" style="flex:1" />
+    <input class="set-input" type="number" placeholder="reps" value="${reps}" min="1" style="flex:1" />
+    <button onclick="removeSetRow(this)" style="background:none;border:none;color:var(--text2);font-size:20px;cursor:pointer;padding:4px;">×</button>
+  `;
+  container.appendChild(row);
+  renumberSets();
+}
+
+function removeSetRow(btn) {
+  btn.closest('.set-row').remove();
+  renumberSets();
+}
+
+function renumberSets() {
+  document.querySelectorAll('.set-row').forEach((r, i) => {
+    r.querySelector('.set-num').textContent = i + 1;
+  });
+}
+
+function saveLog() {
+  const machineId = document.getElementById('logMachine').value;
+  const rows = document.querySelectorAll('.set-row');
+  const sets = [];
+  rows.forEach(r => {
+    const inputs = r.querySelectorAll('input');
+    const weight = parseFloat(inputs[0].value) || 0;
+    const reps = parseInt(inputs[1].value) || 0;
+    if (reps > 0) sets.push({ weight, reps });
+  });
+  if (sets.length === 0) { alert('Add at least one set with reps!'); return; }
+  const logs = DB.logs;
+  logs.push({ id: uid(), date: dateKey(new Date()), machineId, sets });
+  DB.logs = logs;
+  closeModal('logModal');
+  renderTab();
+}
+
+function deleteLog(id) {
+  if (!confirm('Remove this exercise?')) return;
+  DB.logs = DB.logs.filter(l => l.id !== id);
+  renderTab();
+}
+
+// ── MACHINES TAB ────────────────────────────────────────────────────────
+function renderMachinesTab(c, ha) {
+  // Hide FAB
+  const fab = document.getElementById('logFab');
+  if (fab) fab.style.display = 'none';
+
+  ha.innerHTML = `<button class="btn btn-primary btn-sm" onclick="openMachineModal()">+ Add</button>`;
+
+  const machines = DB.machines;
+  if (machines.length === 0) {
+    c.innerHTML = `<div class="empty">
+      <div class="empty-icon">⚙️</div>
+      <h3>No machines yet</h3>
+      <p>Add your gym machines and exercises</p>
+      <br><button class="btn btn-primary" onclick="openMachineModal()">+ Add Machine</button>
+    </div>`;
+    return;
+  }
+
+  const cats = [...new Set(machines.map(m => m.cat))];
+  let html = '';
+  cats.forEach(cat => {
+    html += `<div class="section-title">${CAT_EMOJI[cat] || '⚡'} ${cap(cat)}</div>`;
+    machines.filter(m => m.cat === cat).forEach(m => {
+      html += `<div class="machine-item">
+        <div style="display:flex;align-items:center;flex:1">
+          <div class="machine-icon cat-${m.cat}">${CAT_EMOJI[m.cat] || '⚡'}</div>
+          <div>
+            <div class="machine-name">${m.name}</div>
+            <div class="machine-cat">Default: ${m.defaultWeight || 0}${m.unit}</div>
+          </div>
+        </div>
+        <div style="display:flex;gap:6px;align-items:center;">
+          <button class="btn btn-icon" onclick="openMachineModal('${m.id}')">✏️</button>
+          <button class="btn btn-icon" style="color:var(--danger)" onclick="deleteMachine('${m.id}')">🗑</button>
+        </div>
+      </div>`;
+    });
+  });
+
+  c.innerHTML = html;
+}
+
+let editingMachineId = null;
+
+function openMachineModal(id) {
+  editingMachineId = id || null;
+  const m = id ? DB.machines.find(x => x.id === id) : null;
+  document.getElementById('machineModalTitle').textContent = m ? 'Edit Machine' : 'New Machine';
+  document.getElementById('machineName').value = m ? m.name : '';
+  document.getElementById('machineCat').value = m ? m.cat : 'chest';
+  document.getElementById('machineWeight').value = m ? m.defaultWeight : '';
+  document.getElementById('machineUnit').value = m ? m.unit : 'kg';
+  openModal('machineModal');
+  setTimeout(() => document.getElementById('machineName').focus(), 300);
+}
+
+function saveMachine() {
+  const name = document.getElementById('machineName').value.trim();
+  if (!name) { alert('Enter a machine name'); return; }
+  const cat = document.getElementById('machineCat').value;
+  const defaultWeight = parseFloat(document.getElementById('machineWeight').value) || 0;
+  const unit = document.getElementById('machineUnit').value;
+
+  const machines = DB.machines;
+  if (editingMachineId) {
+    const idx = machines.findIndex(m => m.id === editingMachineId);
+    if (idx !== -1) machines[idx] = { ...machines[idx], name, cat, defaultWeight, unit };
+  } else {
+    machines.push({ id: uid(), name, cat, defaultWeight, unit });
+  }
+  DB.machines = machines;
+  closeModal('machineModal');
+  renderTab();
+}
+
+function deleteMachine(id) {
+  if (!confirm('Delete this machine?')) return;
+  DB.machines = DB.machines.filter(m => m.id !== id);
+  renderTab();
+}
+
+// ── HISTORY TAB ─────────────────────────────────────────────────────────
+function renderHistoryTab(c) {
+  const fab = document.getElementById('logFab');
+  if (fab) fab.style.display = 'none';
+
+  const logs = DB.logs.slice().reverse();
+  if (logs.length === 0) {
+    c.innerHTML = `<div class="empty">
+      <div class="empty-icon">📅</div>
+      <h3>No history yet</h3>
+      <p>Your logged workouts will appear here</p>
+    </div>`;
+    return;
+  }
+
+  const machines = DB.machines;
+  const grouped = {};
+  logs.forEach(l => {
+    if (!grouped[l.date]) grouped[l.date] = [];
+    grouped[l.date].push(l);
+  });
+
+  let html = '';
+  Object.keys(grouped).sort((a,b) => b.localeCompare(a)).forEach(date => {
+    const d = new Date(date + 'T00:00:00');
+    html += `<div class="day-header"><div class="day-label">${fmtDate(d)}</div><div class="day-line"></div></div>`;
+    grouped[date].forEach(log => {
+      const m = machines.find(x => x.id === log.machineId);
+      const name = m ? m.name : 'Unknown';
+      const unit = m ? m.unit : 'kg';
+      const bestSet = log.sets.reduce((a, s) => s.weight > a.weight ? s : a, { weight: 0, reps: 0 });
+      const sets = log.sets.map((s, i) =>
+        `<div class="set-badge">S${i+1}: <strong>${s.weight}${unit}</strong>×<strong>${s.reps}</strong></div>`
+      ).join('');
+      html += `<div class="entry-card">
+        <div class="card-row">
+          <div class="entry-machine">${CAT_EMOJI[m?.cat] || '⚡'} ${name}</div>
+          ${bestSet.weight > 0 ? `<span class="pr-badge">↑ ${bestSet.weight}${unit}</span>` : ''}
+        </div>
+        <div class="entry-sets" style="margin-top:6px">${sets}</div>
+      </div>`;
+    });
+  });
+
+  c.innerHTML = html;
+}
+
+// ── STATS TAB ───────────────────────────────────────────────────────────
+function renderStatsTab(c) {
+  const fab = document.getElementById('logFab');
+  if (fab) fab.style.display = 'none';
+
+  const logs = DB.logs;
+  const machines = DB.machines;
+
+  if (logs.length === 0) {
+    c.innerHTML = `<div class="empty">
+      <div class="empty-icon">📊</div>
+      <h3>No data yet</h3>
+      <p>Stats appear after you start logging</p>
+    </div>`;
+    return;
+  }
+
+  const totalSets = logs.reduce((a, l) => a + l.sets.length, 0);
+  const totalVol = logs.reduce((a, l) => a + l.sets.reduce((b, s) => b + s.weight * s.reps, 0), 0);
+  const days = new Set(logs.map(l => l.date)).size;
+
+  let html = `
+    <div class="section-title">Overall</div>
+    <div class="stats-grid">
+      <div class="stat-card"><div class="stat-val">${days}</div><div class="stat-lbl">Workout Days</div></div>
+      <div class="stat-card"><div class="stat-val">${logs.length}</div><div class="stat-lbl">Exercises</div></div>
+      <div class="stat-card"><div class="stat-val">${totalSets}</div><div class="stat-lbl">Total Sets</div></div>
+      <div class="stat-card"><div class="stat-val">${fmtVol(totalVol)}</div><div class="stat-lbl">Volume (kg×reps)</div></div>
+    </div>
+    <div class="section-title">Personal Bests</div>`;
+
+  // PR per machine
+  const prs = {};
+  logs.forEach(l => {
+    l.sets.forEach(s => {
+      if (!prs[l.machineId] || s.weight > prs[l.machineId]) prs[l.machineId] = s.weight;
+    });
+  });
+
+  const prEntries = Object.entries(prs).sort((a,b) => b[1] - a[1]);
+  prEntries.forEach(([mid, w]) => {
+    const m = machines.find(x => x.id === mid);
+    if (!m) return;
+    const unit = m.unit;
+    html += `<div class="machine-item">
+      <div style="display:flex;align-items:center;flex:1">
+        <div class="machine-icon cat-${m.cat}">${CAT_EMOJI[m.cat] || '⚡'}</div>
+        <div><div class="machine-name">${m.name}</div><div class="machine-cat">${cap(m.cat)}</div></div>
+      </div>
+      <span class="pr-badge" style="font-size:16px;padding:6px 12px">${w}${unit}</span>
+    </div>`;
+  });
+
+  c.innerHTML = html;
+}
+
+// ── Helpers ─────────────────────────────────────────────────────────────
+function openModal(id) { document.getElementById(id).classList.remove('hidden'); }
+function closeModal(id) { document.getElementById(id).classList.add('hidden'); }
+
+document.querySelectorAll('.modal-overlay').forEach(o => {
+  o.addEventListener('click', e => { if (e.target === o) o.classList.add('hidden'); });
+});
+
+function dateKey(d) { return d.toISOString().split('T')[0]; }
+
+function fmtDate(d) {
+  const today = new Date(); today.setHours(0,0,0,0);
+  const yesterday = new Date(today); yesterday.setDate(today.getDate() - 1);
+  d.setHours(0,0,0,0);
+  if (d.getTime() === today.getTime()) return 'Today';
+  if (d.getTime() === yesterday.getTime()) return 'Yesterday';
+  return d.toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric' });
+}
+
+function fmtVol(v) {
+  if (v >= 1000) return (v/1000).toFixed(1) + 'k';
+  return v.toFixed(0);
+}
+
+function cap(s) { return s.charAt(0).toUpperCase() + s.slice(1); }
+
+// ── Init ────────────────────────────────────────────────────────────────
+renderTab();
+
+// Register service worker for offline/PWA
+if ('serviceWorker' in navigator) {
+  navigator.serviceWorker.register('sw.js').catch(() => {});
+}
+</script>
+</body>
+</html>
